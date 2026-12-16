@@ -100,6 +100,14 @@ export const EDITORIAL_BOARD: Person[] = [
       'Citizenship education',
     ],
   },
+  {
+    name: 'Dr Dennis L. T. Bale',
+    role: 'Editorial Management Board',
+    credentials: 'MCPN',
+    qualifications: 'Computer Science',
+    photo: null,
+    research: ['Machine learning and intelligent systems'],
+  },
 ];
 
 export const MILESTONES = [
