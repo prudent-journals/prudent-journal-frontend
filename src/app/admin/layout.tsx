@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import {
-  LayoutDashboard, FileText, Users, Calendar, BookOpen, Library,
+  LayoutDashboard, BookOpen, FileText, Users, Calendar, Library,
   Settings, LogOut, ChevronRight, Star, Award, Activity, Menu, X, User, Bell
 } from 'lucide-react';
 import { useAuthStore, isAdmin } from '@/lib/auth-store';
 import { cn, getInitials, getRoleLabel } from '@/lib/utils';
 import NotificationBell from '@/components/layout/NotificationBell';
+import BrandMark from '@/components/layout/BrandMark';
 
 // One administrator role sees the whole system, so this list is flat: there is
 // nothing to filter it by. If narrower roles are ever reintroduced, this and
@@ -66,9 +67,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <>
       <div className="p-6 border-b border-navy-800">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gold-500/20 flex items-center justify-center flex-shrink-0">
-            <BookOpen className="w-4 h-4 text-gold-400" />
-          </div>
+          <BrandMark className="w-8 h-8" />
           <span className="font-serif text-lg text-parchment-100">
             Prudent<span className="text-gold-400"> Journals</span>
           </span>

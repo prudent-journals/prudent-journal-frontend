@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import {
-  LayoutDashboard, FileText, Users, BookOpen, Bell,
+  LayoutDashboard, FileText, Users, Bell,
   Settings, LogOut, ChevronRight, Menu, X, User,
 } from 'lucide-react';
 import { useAuthStore, isChiefEditor } from '@/lib/auth-store';
 import { cn, getInitials, getRoleLabel } from '@/lib/utils';
 import NotificationBell from '@/components/layout/NotificationBell';
+import BrandMark from '@/components/layout/BrandMark';
 
 // The chief editor's own turf: assignment and editorial decisions. No users,
 // conferences, certificates, publications or system administration - those
@@ -55,9 +56,7 @@ export default function ChiefEditorLayout({ children }: { children: React.ReactN
     <>
       <div className="p-6 border-b border-navy-800">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gold-500/20 flex items-center justify-center flex-shrink-0">
-            <BookOpen className="w-4 h-4 text-gold-400" />
-          </div>
+          <BrandMark className="w-8 h-8" />
           <span className="font-serif text-lg text-parchment-100">
             Prudent<span className="text-gold-400"> Journals</span>
           </span>

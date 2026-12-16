@@ -5,10 +5,11 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
   LayoutDashboard, FileText, Bell, User, Upload,
-  BookOpen, Calendar, LogOut, ChevronRight, Menu, X
+  Calendar, LogOut, ChevronRight, Menu, X
 } from 'lucide-react';
 import { useAuthStore, isAdmin, isChiefEditor, isReviewer } from '@/lib/auth-store';
 import { cn, getInitials } from '@/lib/utils';
+import BrandMark from '@/components/layout/BrandMark';
 
 const navItems = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard, exact: true },
@@ -53,9 +54,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Logo */}
       <div className="p-6 border-b border-parchment-200">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-navy-900 flex items-center justify-center flex-shrink-0">
-            <BookOpen className="w-4 h-4 text-gold-400" />
-          </div>
+          <BrandMark className="w-8 h-8" />
           <span className="font-serif text-lg text-navy-900">Prudent<span className="text-gold-600"> Journals</span></span>
         </Link>
       </div>

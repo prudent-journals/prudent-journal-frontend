@@ -6,10 +6,11 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, EyeOff, BookOpen, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/lib/auth-store';
 import { getErrorMessage } from '@/lib/utils';
 import toast from 'react-hot-toast';
+import BrandMark from '@/components/layout/BrandMark';
 
 const schema = z.object({
   email: z.string().email('Invalid email'),
@@ -62,9 +63,7 @@ export default function LoginPage() {
       <div className="hidden lg:flex lg:w-1/2 bg-hero-gradient hero-pattern relative overflow-hidden flex-col items-center justify-center p-12">
         <div className="absolute top-20 right-10 w-64 h-64 rounded-full bg-gold-500/5 blur-3xl animate-float" />
         <div className="relative text-center">
-          <div className="w-16 h-16 rounded-2xl bg-gold-500/20 flex items-center justify-center mx-auto mb-6 border border-gold-500/30">
-            <BookOpen className="w-8 h-8 text-gold-400" />
-          </div>
+          <BrandMark className="w-16 h-16 rounded-2xl mx-auto mb-6" />
           <h2 className="font-display text-4xl text-parchment-50 mb-4">Prudent Journals</h2>
           <p className="font-display text-xl text-gold-400 italic mb-8">
             "Knowledge is the light that guides generations"
@@ -89,9 +88,7 @@ export default function LoginPage() {
         <div className="w-full max-w-md">
           {/* Mobile logo */}
           <div className="lg:hidden flex items-center gap-2 mb-8">
-            <div className="w-8 h-8 rounded-lg bg-navy-900 flex items-center justify-center">
-              <BookOpen className="w-4 h-4 text-gold-400" />
-            </div>
+            <BrandMark className="w-8 h-8" />
             <span className="font-serif text-xl text-navy-900">Prudent<span className="text-gold-600"> Journals</span></span>
           </div>
 

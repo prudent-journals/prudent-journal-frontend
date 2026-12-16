@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import {
-  LayoutDashboard, ClipboardList, CheckCircle2, BookOpen, Bell,
+  LayoutDashboard, ClipboardList, CheckCircle2, Bell,
   LogOut, ChevronRight, Settings, Menu, X, User,
 } from 'lucide-react';
 import { useAuthStore, isReviewer } from '@/lib/auth-store';
 import { cn, getInitials, getRoleLabel } from '@/lib/utils';
 import NotificationBell from '@/components/layout/NotificationBell';
+import BrandMark from '@/components/layout/BrandMark';
 
 const reviewerNav = [
   { href: '/reviewer', label: 'Overview', icon: LayoutDashboard, exact: true },
@@ -54,9 +55,7 @@ export default function ReviewerLayout({ children }: { children: React.ReactNode
     <>
       <div className="p-6 border-b border-navy-800">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gold-500/20 flex items-center justify-center">
-            <BookOpen className="w-4 h-4 text-gold-400" />
-          </div>
+          <BrandMark className="w-8 h-8" />
           <span className="font-serif text-lg text-parchment-100">
             Prudent<span className="text-gold-400"> Journals</span>
           </span>

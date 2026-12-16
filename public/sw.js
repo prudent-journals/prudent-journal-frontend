@@ -18,7 +18,7 @@
 // single cached partial (206) response for a document was being replayed for
 // every later request to that URL regardless of what range it asked for -
 // this is what made ranged downloads return the wrong slice of a document.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL_CACHE = `pj-shell-${VERSION}`;
 const DATA_CACHE = `pj-data-${VERSION}`;
 const DOC_CACHE = `pj-docs-${VERSION}`;

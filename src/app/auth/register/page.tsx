@@ -6,10 +6,11 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, EyeOff, BookOpen, Loader2, CheckCircle } from 'lucide-react';
+import { Eye, EyeOff, Loader2, CheckCircle } from 'lucide-react';
 import { authApi } from '@/lib/api';
 import { getErrorMessage } from '@/lib/utils';
 import toast from 'react-hot-toast';
+import BrandMark from '@/components/layout/BrandMark';
 
 const schema = z.object({
   full_name: z.string().min(2, 'Full name required'),
@@ -68,9 +69,7 @@ export default function RegisterPage() {
       {/* Left decorative */}
       <div className="hidden lg:flex lg:w-5/12 bg-hero-gradient hero-pattern relative overflow-hidden flex-col items-center justify-center p-12">
         <div className="relative text-center">
-          <div className="w-16 h-16 rounded-2xl bg-gold-500/20 flex items-center justify-center mx-auto mb-6 border border-gold-500/30">
-            <BookOpen className="w-8 h-8 text-gold-400" />
-          </div>
+          <BrandMark className="w-16 h-16 rounded-2xl mx-auto mb-6" />
           <h2 className="font-display text-4xl text-parchment-50 mb-4">Join Prudent Journals</h2>
           <p className="text-parchment-400 font-sans text-sm max-w-xs leading-relaxed">
             Create your account to submit papers, track your research, and join the Prudent Journals academic community.
@@ -96,9 +95,7 @@ export default function RegisterPage() {
       <div className="flex-1 flex items-center justify-center px-6 py-12 bg-parchment-50 overflow-y-auto">
         <div className="w-full max-w-md">
           <div className="lg:hidden flex items-center gap-2 mb-8">
-            <div className="w-8 h-8 rounded-lg bg-navy-900 flex items-center justify-center">
-              <BookOpen className="w-4 h-4 text-gold-400" />
-            </div>
+            <BrandMark className="w-8 h-8" />
             <span className="font-serif text-xl text-navy-900">Prudent<span className="text-gold-600"> Journals</span></span>
           </div>
 

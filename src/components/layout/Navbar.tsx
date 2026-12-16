@@ -3,10 +3,11 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, BookOpen, Bell, ChevronDown, LogOut, User, Settings, LayoutDashboard } from 'lucide-react';
+import { Menu, X, Bell, ChevronDown, LogOut, User, Settings, LayoutDashboard } from 'lucide-react';
 import { useAuthStore, isAdmin, isChiefEditor, isReviewer } from '@/lib/auth-store';
 import { usersApi } from '@/lib/api';
 import { cn, getInitials } from '@/lib/utils';
+import BrandMark from '@/components/layout/BrandMark';
 
 const navLinks = [
   { href: '/publications', label: 'Publications' },
@@ -46,9 +47,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5 group py-2 -my-2">
-          <div className="w-8 h-8 rounded-lg bg-navy-900 flex items-center justify-center">
-            <BookOpen className="w-4 h-4 text-gold-400" />
-          </div>
+          <BrandMark className="w-8 h-8" />
           <span className="font-serif text-lg text-navy-900 group-hover:text-gold-700 transition-colors">
             Prudent<span className="text-gold-600"> Journals</span>
           </span>
