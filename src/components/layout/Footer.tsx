@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { BookOpen, Mail, Globe, MapPin } from 'lucide-react';
+import { Mail, Globe, MapPin } from 'lucide-react';
+import BrandMark from '@/components/layout/BrandMark';
 
 interface Props {
   /**
@@ -62,9 +63,7 @@ export default function Footer({ full = false }: Props) {
       {!full && (
         <div className="md:hidden px-6 py-7 text-center">
           <Link href="/" className="inline-flex items-center gap-2 mb-3 min-h-[40px]">
-            <div className="w-7 h-7 rounded-lg bg-gold-500/20 flex items-center justify-center">
-              <BookOpen className="w-3.5 h-3.5 text-gold-400" />
-            </div>
+            <BrandMark className="w-7 h-7" />
             <span className="font-serif text-base text-parchment-100">
               Prudent<span className="text-gold-400"> Journals</span>
             </span>
@@ -91,6 +90,8 @@ export default function Footer({ full = false }: Props) {
             Prudent Journal
             <span className="mx-1.5 text-parchment-700">·</span>
             EISSN <span className="font-mono">2846-7329</span>
+            <span className="mx-1.5 text-parchment-700">·</span>
+            Print ISSN <span className="font-mono">2846-7477</span>
           </p>
         </div>
       )}
@@ -100,9 +101,7 @@ export default function Footer({ full = false }: Props) {
         <div className="grid md:grid-cols-4 gap-10 mb-12">
           <div className="md:col-span-1">
             <Link href="/" className="flex items-center gap-2 mb-4 py-1">
-              <div className="w-8 h-8 rounded-lg bg-gold-500/20 flex items-center justify-center">
-                <BookOpen className="w-4 h-4 text-gold-400" />
-              </div>
+              <BrandMark className="w-8 h-8" />
               <span className="font-serif text-lg text-parchment-100">
                 Prudent<span className="text-gold-400"> Journals</span>
               </span>
@@ -143,6 +142,10 @@ export default function Footer({ full = false }: Props) {
             <p>
               <span className="text-parchment-600">EISSN </span>
               <span className="text-parchment-400 font-mono">2846-7329</span>
+            </p>
+            <p>
+              <span className="text-parchment-600">Print ISSN </span>
+              <span className="text-parchment-400 font-mono">2846-7477</span>
             </p>
           </div>
         </div>
