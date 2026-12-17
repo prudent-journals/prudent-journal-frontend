@@ -138,29 +138,9 @@ export default function SubmitPage() {
             <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
             <div className="text-sm text-amber-800 font-sans">
               <strong>Before submitting:</strong> Ensure your paper is anonymized (no author names in the document),
-              laid out in the Prudent Journals manuscript template below, and saved as a Word document (.docx, max 100MB).
+              laid out in the Prudent Journals paper template, and saved as a Word document (.docx, max 100MB).
               The typeset PDF is produced by the editorial team once your paper is accepted.
             </div>
-          </div>
-
-          <div className="card p-5 mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="w-10 h-10 rounded-xl bg-navy-50 flex items-center justify-center flex-shrink-0">
-              <FileText className="w-5 h-5 text-navy-600" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h2 className="font-serif text-lg text-navy-900">Manuscript template</h2>
-              <p className="text-sm text-navy-500 font-sans">
-                Title, abstract, headings, two-column body and references, with the font sizes marked.
-                Write your paper straight into it.
-              </p>
-            </div>
-            <a
-              href="/templates/prudent-journals-manuscript-template.docx"
-              download
-              className="btn-primary justify-center whitespace-nowrap"
-            >
-              <Download className="w-4 h-4" /> Download template (.docx)
-            </a>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
@@ -211,6 +191,23 @@ export default function SubmitPage() {
                   </label>
                 ))}
               </div>
+
+              {paperType === 'journal' && (
+                <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-parchment-200 bg-parchment-50 p-4">
+                  <FileText className="w-5 h-5 text-navy-600 flex-shrink-0" />
+                  <p className="flex-1 min-w-0 text-sm text-navy-600 font-sans">
+                    Journal papers follow the Prudent Journals paper template: title, abstract, headings,
+                    two-column body and references, with the font sizes marked.
+                  </p>
+                  <a
+                    href="/templates/prudent-journals-paper-template.docx"
+                    download="Prudent Journals paper template.docx"
+                    className="btn-primary justify-center whitespace-nowrap"
+                  >
+                    <Download className="w-4 h-4" /> See paper template
+                  </a>
+                </div>
+              )}
 
               {paperType === 'conference' && conferences.length > 0 && (
                 <div className="mt-4">
