@@ -9,6 +9,8 @@ import { usersApi } from '@/lib/api';
 import { Paginated, User, UserRole } from '@/types';
 import { formatDate, getRoleLabel, getInitials, getErrorMessage } from '@/lib/utils';
 import { useAuthStore } from '@/lib/auth-store';
+import BulkBar, { BulkButton, BulkFailures, BulkSelect, SelectBox } from '@/components/admin/BulkBar';
+import { confirmBulk, useBulk } from '@/lib/use-bulk';
 import toast from 'react-hot-toast';
 
 const ROLES: UserRole[] = ['user', 'reviewer', 'chief_editor', 'admin'];
@@ -54,6 +56,8 @@ export default function AdminUsersPage() {
         search: search.trim() || undefined,
         role: roleFilter || undefined,
       });
+      // Clearing out the last page leaves nothing on it, so step back.
+      if (!data.items.length && pageNo > data.pages) { setPageNo(data.pages); return; }
       setPage(data);
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -169,6 +173,30 @@ export default function AdminUsersPage() {
   const total = page?.total ?? 0;
   const pages = page?.pages ?? 1;
 
+  // Your own account is never selectable, so "select all" cannot lock you out.
+  const bulk = useBulk(users.filter((u) => u.id !== me?.id).map((u) => u.id), load);
+  const chosenNames = () =>
+    users.filter((u) => bulk.isSelected(u.id)).map((u) => `${u.full_name} (${u.email})`);
+
+  const bulkRole = (role: string) => {
+    const label = getRoleLabel(role as UserRole);
+    if (!confirmBulk(`Make ${bulk.count} user(s) ${label}?`, chosenNames(),
+      role === 'admin' ? 'Administrators can do everything, including deleting accounts.' : 'Their access changes straight away.')) return;
+    bulk.run((ids) => usersApi.adminBulk(ids, 'set_role', role), `set to ${label}`);
+  };
+
+  const bulkDeactivate = () => {
+    if (!confirmBulk(`Deactivate ${bulk.count} user(s)?`, chosenNames(),
+      'They can no longer sign in. You can activate them again at any time.')) return;
+    bulk.run((ids) => usersApi.adminBulk(ids, 'deactivate'), 'deactivated');
+  };
+
+  const bulkDelete = () => {
+    if (!confirmBulk(`Delete ${bulk.count} user(s)?`, chosenNames(),
+      'This cannot be undone. Anyone with papers, reviews, conferences or proceedings is skipped.')) return;
+    bulk.run((ids) => usersApi.adminBulk(ids, 'delete'), 'deleted');
+  };
+
   return (
     <div className="p-6 lg:p-10 max-w-6xl mx-auto">
       <header className="flex flex-wrap items-start justify-between gap-4 mb-6">
@@ -211,12 +239,17 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
+      <BulkFailures bulk={bulk} />
+
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[880px]">
             <thead className="bg-parchment-50 border-b border-parchment-200">
               <tr>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-navy-500 uppercase tracking-wider">User</th>
+                <th className="pl-3 py-1 w-12">
+                  <SelectBox label="Select all" checked={bulk.allSelected} onChange={bulk.toggleAll} />
+                </th>
+                <th className="text-left px-3 py-3 text-xs font-semibold text-navy-500 uppercase tracking-wider">User</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-navy-500 uppercase tracking-wider">Institution</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-navy-500 uppercase tracking-wider">Role</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-navy-500 uppercase tracking-wider">Status</th>
@@ -228,14 +261,18 @@ export default function AdminUsersPage() {
               {loading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    {Array.from({ length: 6 }).map((_, j) => (
+                    {Array.from({ length: 7 }).map((_, j) => (
                       <td key={j} className="px-4 py-4"><div className="h-4 bg-parchment-200 rounded" /></td>
                     ))}
                   </tr>
                 ))
               ) : users.map((user) => (
                 <tr key={user.id} className="hover:bg-parchment-50 transition-colors">
-                  <td className="px-6 py-4">
+                  <td className="pl-3 w-12">
+                    <SelectBox label={`Select ${user.full_name}`} disabled={user.id === me?.id}
+                      checked={bulk.isSelected(user.id)} onChange={() => bulk.toggle(user.id)} />
+                  </td>
+                  <td className="px-3 py-4">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full bg-navy-800 text-parchment-50 flex items-center justify-center text-xs font-semibold flex-shrink-0">
                         {user.avatar_url
@@ -391,6 +428,15 @@ export default function AdminUsersPage() {
           </div>
         </nav>
       )}
+
+      <BulkBar bulk={bulk}>
+        <BulkSelect label="Set role" onPick={bulkRole}
+          options={ROLES.map((r) => ({ value: r, label: getRoleLabel(r) }))} />
+        <BulkButton icon={UserCheck} onClick={() => bulk.run((ids) => usersApi.adminBulk(ids, 'activate'), 'activated')}>Activate</BulkButton>
+        <BulkButton icon={UserX} onClick={bulkDeactivate}>Deactivate</BulkButton>
+        <BulkButton icon={MailCheck} onClick={() => bulk.run((ids) => usersApi.adminBulk(ids, 'verify'), 'verified')}>Verify</BulkButton>
+        <BulkButton icon={Trash2} danger onClick={bulkDelete}>Delete</BulkButton>
+      </BulkBar>
 
       {(creating || editing) && (
         <div

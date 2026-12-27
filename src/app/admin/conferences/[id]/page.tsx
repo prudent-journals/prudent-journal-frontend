@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Users, Upload, FileText, MapPin, Calendar, Library } from 'lucide-react';
+import { ArrowLeft, Users, Upload, FileText, MapPin, Calendar, Library, Trash2 } from 'lucide-react';
 import { conferencesApi } from '@/lib/api';
 import { Conference, Registration, REGISTRANT_CATEGORIES } from '@/types';
 import { formatDate, getErrorMessage } from '@/lib/utils';
+import BulkBar, { BulkButton, BulkFailures, BulkSelect, SelectBox } from '@/components/admin/BulkBar';
+import { confirmBulk, useBulk } from '@/lib/use-bulk';
 
 const CATEGORY_LABEL = Object.fromEntries(
   REGISTRANT_CATEGORIES.map((c) => [c.value, c.label]),
@@ -69,6 +71,29 @@ export default function ConferenceRegistrationsPage() {
     } finally {
       setUploading(false);
     }
+  };
+
+  const bulk = useBulk(registrations.map((r) => r.id), load);
+
+  const removeRegistration = async (reg: Registration) => {
+    if (!confirm(`Delete the registration for ${reg.full_name} (${reg.email})?\n\n${
+      reg.payment_status === 'paid' ? 'It is marked as PAID. ' : ''
+    }This cannot be undone, and they are not notified.`)) return;
+    try {
+      await conferencesApi.removeRegistration(reg.id);
+      toast.success('Registration deleted');
+      load();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+
+  const bulkDelete = () => {
+    const chosen = registrations.filter((r) => bulk.isSelected(r.id));
+    const paid = chosen.filter((r) => r.payment_status === 'paid').length;
+    if (!confirmBulk(`Delete ${bulk.count} registration(s)?`, chosen.map((r) => `${r.full_name} (${r.email})`),
+      `${paid ? `${paid} of these are marked as PAID. ` : ''}This cannot be undone, and they are not notified.`)) return;
+    bulk.run((ids) => conferencesApi.bulkRegistrations(ids, 'delete'), 'deleted');
   };
 
   if (loading) return <div className="p-10 text-navy-400 font-sans text-sm">Loading</div>;
@@ -136,6 +161,8 @@ export default function ConferenceRegistrationsPage() {
           </h2>
         </div>
 
+        <BulkFailures bulk={bulk} />
+
         {registrations.length === 0 ? (
           <div className="card p-10 text-center text-navy-500 font-sans">No registrations yet.</div>
         ) : (
@@ -144,19 +171,26 @@ export default function ConferenceRegistrationsPage() {
               <table className="w-full min-w-[980px] text-sm font-sans">
                 <thead className="bg-parchment-100 border-b border-parchment-200">
                   <tr className="text-left text-navy-500">
-                    <th className="px-5 py-3 font-medium">Name</th>
+                    <th className="pl-3 py-1 w-12">
+                      <SelectBox label="Select all" checked={bulk.allSelected} onChange={bulk.toggleAll} />
+                    </th>
+                    <th className="px-3 py-3 font-medium">Name</th>
                     <th className="px-5 py-3 font-medium">Category</th>
                     <th className="px-5 py-3 font-medium">Institution</th>
                     <th className="px-5 py-3 font-medium">Fee</th>
                     <th className="px-5 py-3 font-medium">Payment</th>
                     <th className="px-5 py-3 font-medium">Reference</th>
                     <th className="px-5 py-3 font-medium">Registered</th>
+                    <th className="px-3 py-3" aria-label="Actions" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-parchment-200">
                   {registrations.map((reg) => (
                     <tr key={reg.id} className="hover:bg-parchment-50">
-                      <td className="px-5 py-3">
+                      <td className="pl-3 w-12">
+                        <SelectBox label={`Select ${reg.full_name}`} checked={bulk.isSelected(reg.id)} onChange={() => bulk.toggle(reg.id)} />
+                      </td>
+                      <td className="px-3 py-3">
                         <p className="text-navy-900 font-medium whitespace-nowrap">
                           {[reg.title, reg.full_name].filter(Boolean).join(' ')}
                         </p>
@@ -187,6 +221,12 @@ export default function ConferenceRegistrationsPage() {
                       </td>
                       <td className="px-5 py-3 font-mono text-xs text-navy-600 whitespace-nowrap">{reg.registration_number || '-'}</td>
                       <td className="px-5 py-3 text-navy-500 whitespace-nowrap">{formatDate(reg.created_at)}</td>
+                      <td className="px-3 py-3">
+                        <button onClick={() => removeRegistration(reg)} title="Delete registration" aria-label={`Delete registration for ${reg.full_name}`}
+                          className="p-3 rounded-lg text-red-600 hover:bg-red-50 transition-colors">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -195,6 +235,13 @@ export default function ConferenceRegistrationsPage() {
           </div>
         )}
       </section>
+
+      <BulkBar bulk={bulk}>
+        <BulkSelect label="Set payment"
+          onPick={(status) => bulk.run((ids) => conferencesApi.bulkRegistrations(ids, 'set_payment', status), `marked ${status}`)}
+          options={[{ value: 'paid', label: 'Paid' }, { value: 'unpaid', label: 'Unpaid' }, { value: 'waived', label: 'Waived' }]} />
+        <BulkButton icon={Trash2} danger onClick={bulkDelete}>Delete</BulkButton>
+      </BulkBar>
     </div>
   );
 }

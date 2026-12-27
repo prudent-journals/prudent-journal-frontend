@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
+import { Bell, CheckCheck, ExternalLink, Trash2 } from 'lucide-react';
 import { usersApi } from '@/lib/api';
 import { Notification } from '@/types';
-import { timeAgo, cn } from '@/lib/utils';
+import { timeAgo, cn, getErrorMessage } from '@/lib/utils';
+import BulkBar, { BulkButton, BulkFailures, SelectBox } from '@/components/admin/BulkBar';
+import { confirmBulk, useBulk } from '@/lib/use-bulk';
 import toast from 'react-hot-toast';
 
 const typeColors: Record<string, string> = {
@@ -24,9 +26,8 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const load = () => {
+  const load = () =>
     usersApi.notifications().then(r => setNotifications(r.data)).finally(() => setLoading(false));
-  };
 
   useEffect(() => { load(); }, []);
 
@@ -34,6 +35,21 @@ export default function NotificationsPage() {
     await usersApi.markAllRead();
     toast.success('All marked as read');
     load();
+  };
+
+  const bulk = useBulk(notifications.map(n => n.id), load);
+
+  const remove = async (id: number) => {
+    try {
+      await usersApi.removeNotification(id);
+      setNotifications(list => list.filter(n => n.id !== id));
+    } catch (err) { toast.error(getErrorMessage(err)); }
+  };
+
+  const bulkDelete = () => {
+    if (!confirmBulk(`Delete ${bulk.count} notification(s)?`,
+      notifications.filter(n => bulk.isSelected(n.id)).map(n => n.title), 'This cannot be undone.')) return;
+    bulk.run(ids => usersApi.bulkNotifications(ids, 'delete'), 'deleted');
   };
 
   const unread = notifications.filter(n => !n.is_read).length;
@@ -51,6 +67,11 @@ export default function NotificationsPage() {
           </button>
         )}
       </div>
+
+      <BulkFailures bulk={bulk} />
+      {notifications.length > 0 && (
+        <SelectBox showLabel label="Select all" checked={bulk.allSelected} onChange={bulk.toggleAll} />
+      )}
 
       {loading ? (
         <div className="space-y-3">
@@ -79,6 +100,7 @@ export default function NotificationsPage() {
                 !notif.is_read ? 'border-l-4 border-l-gold-400 bg-gold-50/30' : ''
               )}
             >
+              <SelectBox label={`Select ${notif.title}`} checked={bulk.isSelected(notif.id)} onChange={() => bulk.toggle(notif.id)} />
               <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${typeColors[notif.type] || 'bg-gray-100 text-gray-600'}`}>
                 <Bell className="w-4 h-4" />
               </div>
@@ -88,14 +110,23 @@ export default function NotificationsPage() {
                 <p className="text-xs text-navy-400 mt-1">{timeAgo(notif.created_at)}</p>
               </div>
               {notif.link && (
-                <Link href={notif.link} className="text-gold-500 hover:text-gold-600 flex-shrink-0">
+                <Link href={notif.link} aria-label={`Open ${notif.title}`} className="p-3 text-gold-500 hover:text-gold-600 flex-shrink-0">
                   <ExternalLink className="w-4 h-4" />
                 </Link>
               )}
+              <button onClick={() => remove(notif.id)} aria-label={`Delete ${notif.title}`}
+                className="p-3 rounded-lg text-red-600 hover:bg-red-50 transition-colors flex-shrink-0">
+                <Trash2 className="w-4 h-4" />
+              </button>
             </div>
           ))}
         </div>
       )}
+
+      <BulkBar bulk={bulk}>
+        <BulkButton icon={CheckCheck} onClick={() => bulk.run(ids => usersApi.bulkNotifications(ids, 'read'), 'marked as read')}>Mark read</BulkButton>
+        <BulkButton icon={Trash2} danger onClick={bulkDelete}>Delete</BulkButton>
+      </BulkBar>
     </div>
   );
 }

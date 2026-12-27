@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { ReviewGuide } from '@/types';
+import type { BulkResult, ReviewGuide } from '@/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
@@ -49,6 +49,9 @@ export const papersApi = {
   get: (id: number) => api.get(`/papers/${id}`),
   adminAll: (params?: object) => api.get('/papers/admin/all', { params }),
   adminUpdate: (id: number, data: object) => api.patch(`/papers/${id}/admin`, data),
+  remove: (id: number) => api.delete(`/papers/${id}`),
+  bulk: (ids: number[], action: 'set_status' | 'assign_reviewer' | 'delete', extra?: object) =>
+    api.post<BulkResult>('/papers/bulk', { ids, action, ...extra }),
   resubmit: (id: number, file: File) => {
     const fd = new FormData(); fd.append('file', file);
     return api.post(`/papers/${id}/resubmit`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
@@ -103,6 +106,10 @@ export const publicationsApi = {
   setVisibility: (id: number, isLive: boolean) =>
     api.patch(`/publications/${id}/visibility`, { is_live: isLive }),
   remove: (id: number) => api.delete(`/publications/${id}`),
+  // 'delete' returns the paper to accepted; 'delete_with_paper' removes the
+  // submission and its reviews as well.
+  bulk: (ids: number[], action: 'publish' | 'withdraw' | 'delete' | 'delete_with_paper') =>
+    api.post<BulkResult>('/publications/bulk', { ids, action }),
 };
 
 // Conferences
@@ -112,6 +119,11 @@ export const conferencesApi = {
   create: (data: object) => api.post('/conferences', data),
   update: (id: number, data: object) => api.patch(`/conferences/${id}`, data),
   remove: (id: number) => api.delete(`/conferences/${id}`),
+  bulk: (ids: number[], action: 'set_status' | 'delete', status?: string) =>
+    api.post<BulkResult>('/conferences/bulk', { ids, action, status }),
+  removeRegistration: (regId: number) => api.delete(`/conferences/registrations/${regId}`),
+  bulkRegistrations: (ids: number[], action: 'set_payment' | 'delete', payment_status?: string) =>
+    api.post<BulkResult>('/conferences/registrations/bulk', { ids, action, payment_status }),
   // Open to anyone. The interceptor attaches a token when there is one, and the
   // backend links the registration to that account; without one it registers a
   // guest against the email address in the form.
@@ -145,6 +157,9 @@ export const certificatesApi = {
     api.post('/certificates/generate', { conference_id: conferenceId, kinds }),
   approve: (certificateIds: number[]) =>
     api.post('/certificates/approve', { certificate_ids: certificateIds }),
+  remove: (id: number) => api.delete(`/certificates/${id}`),
+  bulkDelete: (ids: number[]) =>
+    api.post<BulkResult>('/certificates/bulk', { ids, action: 'delete' }),
   mine: () => api.get('/certificates/mine'),
 
   // Template and signatory management
@@ -191,6 +206,8 @@ export const proceedingsApi = {
   },
   setVisibility: (id: number, isLive: boolean) => api.patch(`/proceedings/${id}/visibility`, { is_live: isLive }),
   remove: (id: number) => api.delete(`/proceedings/${id}`),
+  bulk: (ids: number[], action: 'publish' | 'withdraw' | 'delete') =>
+    api.post<BulkResult>('/proceedings/bulk', { ids, action }),
 };
 
 export const usersApi = {
@@ -203,6 +220,9 @@ export const usersApi = {
   notifications: (unreadOnly?: boolean) => api.get('/users/me/notifications', { params: { unread_only: unreadOnly } }),
   markAllRead: () => api.post('/users/me/notifications/read-all'),
   markRead: (id: number) => api.post(`/users/me/notifications/${id}/read`),
+  removeNotification: (id: number) => api.delete(`/users/me/notifications/${id}`),
+  bulkNotifications: (ids: number[], action: 'read' | 'delete') =>
+    api.post<BulkResult>('/users/me/notifications/bulk', { ids, action }),
   // Admin user management. Listing is paginated and filtered server side.
   adminList: (params?: {
     role?: string; search?: string; is_active?: boolean; page?: number; size?: number;
@@ -211,6 +231,9 @@ export const usersApi = {
   adminCreate: (data: object) => api.post('/users', data),
   adminUpdate: (id: number, data: object) => api.patch(`/users/${id}`, data),
   adminDelete: (id: number) => api.delete(`/users/${id}`),
+  adminBulk: (
+    ids: number[], action: 'activate' | 'deactivate' | 'verify' | 'set_role' | 'delete', role?: string,
+  ) => api.post<BulkResult>('/users/bulk', { ids, action, role }),
   adminSetPassword: (id: number, new_password: string) =>
     api.post(`/users/${id}/password`, { new_password }),
   adminSendReset: (id: number) => api.post(`/users/${id}/send-reset`),

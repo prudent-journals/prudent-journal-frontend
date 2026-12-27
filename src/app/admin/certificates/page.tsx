@@ -6,11 +6,13 @@ import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   Award, Users, FileCheck, BookOpen, Loader2, Send, RefreshCw,
-  CheckCircle2, AlertCircle, ExternalLink, ShieldCheck, Settings,
+  CheckCircle2, AlertCircle, ExternalLink, ShieldCheck, Settings, Trash2,
 } from 'lucide-react';
 import { certificatesApi, conferencesApi } from '@/lib/api';
 import { Certificate, CertificateKind, CertificatePreview, Conference } from '@/types';
 import { formatDate, getErrorMessage } from '@/lib/utils';
+import BulkBar, { BulkButton, BulkFailures, SelectBox } from '@/components/admin/BulkBar';
+import { confirmBulk, useBulk } from '@/lib/use-bulk';
 
 const KIND_META: Record<CertificateKind, { label: string; blurb: string; icon: typeof Award }> = {
   attendance: {
@@ -106,6 +108,32 @@ export default function AdminCertificatesPage() {
     } finally {
       setBusy(null);
     }
+  };
+
+  const bulk = useBulk(issued.map((c) => c.id), load);
+  const chosen = issued.filter((c) => bulk.isSelected(c.id));
+  const chosenDrafts = chosen.filter((c) => c.status === 'draft').map((c) => c.id);
+
+  const approveSelected = async () => {
+    setBusy('approve');
+    try {
+      const { data } = await certificatesApi.approve(chosenDrafts);
+      toast.success(data.message);
+      bulk.clear();
+      await load();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const removeCerts = (certs: Certificate[]) => {
+    const sent = certs.filter((c) => c.status === 'sent').length;
+    if (!confirmBulk(`Delete ${certs.length} certificate(s)?`, certs.map((c) => `${c.recipient_name} (${c.reference})`),
+      `${sent ? `${sent} already sent: the emails cannot be recalled, but the certificates leave the recipients' dashboards. ` : ''}` +
+      'This cannot be undone. Anyone still eligible can be issued a new one.')) return;
+    bulk.run(certificatesApi.bulkDelete, 'deleted', certs.map((c) => c.id));
   };
 
   const kindsForScope: CertificateKind[] = conferenceId === 'journal'
@@ -250,6 +278,8 @@ export default function AdminCertificatesPage() {
           </div>
         </div>
 
+        <BulkFailures bulk={bulk} />
+
         {issued.length === 0 ? (
           <div className="card p-12 text-center">
             <Award className="w-10 h-10 mx-auto mb-3 text-navy-200" />
@@ -261,7 +291,10 @@ export default function AdminCertificatesPage() {
               <table className="w-full min-w-[880px] text-sm font-sans">
                 <thead className="bg-parchment-100 border-b border-parchment-200">
                   <tr className="text-left text-navy-500">
-                    <th className="px-5 py-3 font-medium">Recipient</th>
+                    <th className="pl-3 py-1 w-12">
+                      <SelectBox label="Select all" checked={bulk.allSelected} onChange={bulk.toggleAll} />
+                    </th>
+                    <th className="px-3 py-3 font-medium">Recipient</th>
                     <th className="px-5 py-3 font-medium">Type</th>
                     <th className="px-5 py-3 font-medium">Reference</th>
                     <th className="px-5 py-3 font-medium">Status</th>
@@ -272,7 +305,10 @@ export default function AdminCertificatesPage() {
                 <tbody className="divide-y divide-parchment-200">
                   {issued.map((cert) => (
                     <tr key={cert.id} className="hover:bg-parchment-50">
-                      <td className="px-5 py-3">
+                      <td className="pl-3 w-12">
+                        <SelectBox label={`Select ${cert.reference}`} checked={bulk.isSelected(cert.id)} onChange={() => bulk.toggle(cert.id)} />
+                      </td>
+                      <td className="px-3 py-3">
                         <p className="text-navy-900 font-medium">{cert.recipient_name}</p>
                         <p className="text-navy-400 text-xs">{cert.recipient_email}</p>
                         {cert.subject_title && (
@@ -296,7 +332,7 @@ export default function AdminCertificatesPage() {
                       <td className="px-5 py-3 text-navy-500 text-xs">
                         {cert.sent_at ? formatDate(cert.sent_at) : formatDate(cert.created_at)}
                       </td>
-                      <td className="px-5 py-3 text-right">
+                      <td className="px-3 py-3 text-right whitespace-nowrap">
                         {cert.pdf_url && (
                           <a
                             href={cert.pdf_url}
@@ -307,6 +343,10 @@ export default function AdminCertificatesPage() {
                             <ExternalLink className="w-3.5 h-3.5" /> View
                           </a>
                         )}
+                        <button onClick={() => removeCerts([cert])} disabled={bulk.busy} title="Delete certificate" aria-label={`Delete ${cert.reference}`}
+                          className="p-3 ml-1 align-middle rounded-lg text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -316,6 +356,13 @@ export default function AdminCertificatesPage() {
           </div>
         )}
       </section>
+
+      <BulkBar bulk={bulk}>
+        <BulkButton icon={Send} onClick={approveSelected} disabled={!chosenDrafts.length || busy !== null}>
+          Approve and send {chosenDrafts.length || ''}
+        </BulkButton>
+        <BulkButton icon={Trash2} danger onClick={() => removeCerts(chosen)} disabled={busy !== null}>Delete</BulkButton>
+      </BulkBar>
     </div>
   );
 }

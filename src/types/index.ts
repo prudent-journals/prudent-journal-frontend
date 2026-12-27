@@ -74,6 +74,9 @@ export interface Paginated<T> {
   pages: number;
 }
 
+export interface BulkFailure { id: number; label: string; reason: string; }
+export interface BulkResult { message: string; succeeded: number[]; failed: BulkFailure[]; }
+
 export interface UserPublic {
   id: number;
   full_name: string;

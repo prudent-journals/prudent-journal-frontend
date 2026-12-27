@@ -12,6 +12,8 @@ import {
   Conference, ConferenceStatus, RegistrantCategory, REGISTRANT_CATEGORIES,
 } from '@/types';
 import { formatDate, getErrorMessage } from '@/lib/utils';
+import BulkBar, { BulkButton, BulkFailures, BulkSelect, SelectBox } from '@/components/admin/BulkBar';
+import { confirmBulk, useBulk } from '@/lib/use-bulk';
 
 const schema = z.object({
   title: z.string().min(6, 'Give the conference a title'),
@@ -113,6 +115,15 @@ export default function AdminConferencesPage() {
     } finally {
       setDeleting(null);
     }
+  };
+
+  const bulk = useBulk(conferences.map((c) => c.id), load);
+
+  const bulkDelete = () => {
+    if (!confirmBulk(`Delete ${bulk.count} conference(s)?`,
+      conferences.filter((c) => bulk.isSelected(c.id)).map((c) => c.title),
+      'This cannot be undone. Any with registrations, proceedings, papers, publications or certificates attached are skipped.')) return;
+    bulk.run((ids) => conferencesApi.bulk(ids, 'delete'), 'deleted');
   };
 
   return (
@@ -257,6 +268,11 @@ export default function AdminConferencesPage() {
         </form>
       )}
 
+      <BulkFailures bulk={bulk} />
+      {conferences.length > 0 && (
+        <SelectBox showLabel label="Select all" checked={bulk.allSelected} onChange={bulk.toggleAll} />
+      )}
+
       {loading ? (
         <div className="card p-10 text-center text-navy-400 font-sans text-sm">Loading</div>
       ) : conferences.length === 0 ? (
@@ -269,7 +285,8 @@ export default function AdminConferencesPage() {
           {conferences.map((conf) => (
             <div key={conf.id} className="card p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="flex-1 min-w-0">
+                <SelectBox label={`Select ${conf.title}`} checked={bulk.isSelected(conf.id)} onChange={() => bulk.toggle(conf.id)} />
+                <div className="flex-1 min-w-[11rem]">
                   <div className="flex items-center gap-2 mb-2">
                     <span className={`badge ${STATUS_STYLE[conf.status]}`}>{conf.status}</span>
                   </div>
@@ -314,6 +331,16 @@ export default function AdminConferencesPage() {
           ))}
         </div>
       )}
+
+      <BulkBar bulk={bulk}>
+        <BulkSelect label="Set status"
+          onPick={(status) => bulk.run((ids) => conferencesApi.bulk(ids, 'set_status', status), `set to ${status}`)}
+          options={[
+            { value: 'upcoming', label: 'Upcoming' }, { value: 'open', label: 'Open' },
+            { value: 'closed', label: 'Closed' }, { value: 'completed', label: 'Completed' },
+          ]} />
+        <BulkButton icon={Trash2} danger onClick={bulkDelete}>Delete</BulkButton>
+      </BulkBar>
     </div>
   );
 }

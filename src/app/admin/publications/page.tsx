@@ -7,6 +7,8 @@ import toast from 'react-hot-toast';
 import { publicationsApi } from '@/lib/api';
 import { Publication } from '@/types';
 import { formatDate, truncate, getErrorMessage } from '@/lib/utils';
+import BulkBar, { BulkButton, BulkFailures, SelectBox } from '@/components/admin/BulkBar';
+import { confirmBulk, useBulk } from '@/lib/use-bulk';
 
 type TypeFilter = 'all' | 'journal' | 'conference';
 
@@ -18,12 +20,13 @@ export default function AdminPublicationsPage() {
   const [toggling, setToggling] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
 
-  useEffect(() => {
+  const load = () =>
     publicationsApi.adminAll()
       .then((r) => setPublications(r.data))
       .catch(() => setPublications([]))
       .finally(() => setLoading(false));
-  }, []);
+
+  useEffect(() => { load(); }, []);
 
   const toggleVisibility = async (pub: Publication) => {
     const next = !(pub.is_live ?? true);
@@ -67,6 +70,20 @@ export default function AdminPublicationsPage() {
       }),
     [publications, query, typeFilter],
   );
+
+  const bulk = useBulk(visible.map((p) => p.id), load);
+  const chosenTitles = () => visible.filter((p) => bulk.isSelected(p.id)).map((p) => p.title);
+
+  const bulkDelete = (withPaper: boolean) => {
+    const question = withPaper
+      ? `Delete ${bulk.count} publication(s) and their submissions?`
+      : `Delete ${bulk.count} publication(s)?`;
+    const consequence = withPaper
+      ? 'The article, the original submission and its reviews are all removed. This cannot be undone.'
+      : 'This cannot be undone. The underlying papers go back to accepted, so they can be republished later.';
+    if (!confirmBulk(question, chosenTitles(), consequence)) return;
+    bulk.run((ids) => publicationsApi.bulk(ids, withPaper ? 'delete_with_paper' : 'delete'), 'deleted');
+  };
 
   const totals = useMemo(
     () => ({
@@ -128,6 +145,11 @@ export default function AdminPublicationsPage() {
         </div>
       </div>
 
+      <BulkFailures bulk={bulk} />
+      {visible.length > 0 && (
+        <SelectBox showLabel label="Select all" checked={bulk.allSelected} onChange={bulk.toggleAll} />
+      )}
+
       {loading ? (
         <div className="card p-10 text-center text-navy-400 font-sans text-sm">Loading</div>
       ) : visible.length === 0 ? (
@@ -141,7 +163,8 @@ export default function AdminPublicationsPage() {
         <div className="space-y-3">
           {visible.map((pub) => (
             <div key={pub.id} className="card p-5 flex flex-wrap items-start justify-between gap-4">
-              <div className="flex-1 min-w-0">
+              <SelectBox label={`Select ${pub.title}`} checked={bulk.isSelected(pub.id)} onChange={() => bulk.toggle(pub.id)} />
+              <div className="flex-1 min-w-[11rem]">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
                   <span className={`badge ${pub.paper_type === 'conference' ? 'bg-navy-100 text-navy-700' : 'bg-gold-100 text-gold-700'}`}>
                     {pub.paper_type === 'conference' ? 'Conference' : 'Journal'}
@@ -202,6 +225,13 @@ export default function AdminPublicationsPage() {
           ))}
         </div>
       )}
+
+      <BulkBar bulk={bulk}>
+        <BulkButton icon={Eye} onClick={() => bulk.run((ids) => publicationsApi.bulk(ids, 'publish'), 'put back live')}>Put live</BulkButton>
+        <BulkButton icon={EyeOff} onClick={() => bulk.run((ids) => publicationsApi.bulk(ids, 'withdraw'), 'taken offline')}>Take offline</BulkButton>
+        <BulkButton icon={Trash2} danger onClick={() => bulkDelete(false)}>Delete</BulkButton>
+        <BulkButton icon={Trash2} danger onClick={() => bulkDelete(true)}>Delete with submission</BulkButton>
+      </BulkBar>
     </div>
   );
 }

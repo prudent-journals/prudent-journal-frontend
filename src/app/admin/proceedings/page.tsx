@@ -9,6 +9,8 @@ import toast from 'react-hot-toast';
 import { proceedingsApi, conferencesApi } from '@/lib/api';
 import { ConferenceProceedings, Conference } from '@/types';
 import { formatDate, formatFileSize, getErrorMessage } from '@/lib/utils';
+import BulkBar, { BulkButton, BulkFailures, SelectBox } from '@/components/admin/BulkBar';
+import { confirmBulk, useBulk } from '@/lib/use-bulk';
 import { MAX_PROCEEDINGS_SIZE, MAX_PROCEEDINGS_SIZE_LABEL } from '@/lib/uploads';
 
 export default function AdminProceedingsPage() {
@@ -74,6 +76,7 @@ export default function AdminProceedingsPage() {
   };
 
   const remove = async (item: ConferenceProceedings) => {
+    if (!confirm(`Remove "${item.title}"?\n\nThis permanently removes the book and its public page, and cannot be undone.`)) return;
     setDeleting(item.id);
     try {
       await proceedingsApi.remove(item.id);
@@ -84,6 +87,15 @@ export default function AdminProceedingsPage() {
     } finally {
       setDeleting(null);
     }
+  };
+
+  const bulk = useBulk(proceedings.map((p) => p.id), load);
+
+  const bulkDelete = () => {
+    if (!confirmBulk(`Remove ${bulk.count} book(s) of proceedings?`,
+      proceedings.filter((p) => bulk.isSelected(p.id)).map((p) => p.title),
+      'This permanently removes the books and their public pages, and cannot be undone.')) return;
+    bulk.run((ids) => proceedingsApi.bulk(ids, 'delete'), 'removed');
   };
 
   const totals = useMemo(
@@ -177,6 +189,10 @@ export default function AdminProceedingsPage() {
       </div>
 
       {/* List */}
+      <BulkFailures bulk={bulk} />
+      {proceedings.length > 0 && (
+        <SelectBox showLabel label="Select all" checked={bulk.allSelected} onChange={bulk.toggleAll} />
+      )}
       {loading ? (
         <div className="card p-10 text-center text-navy-400 font-sans text-sm">Loading</div>
       ) : proceedings.length === 0 ? (
@@ -188,7 +204,8 @@ export default function AdminProceedingsPage() {
         <div className="space-y-3">
           {proceedings.map((item) => (
             <div key={item.id} className="card p-5 flex flex-wrap items-start justify-between gap-4">
-              <div className="flex-1 min-w-0">
+              <SelectBox label={`Select ${item.title}`} checked={bulk.isSelected(item.id)} onChange={() => bulk.toggle(item.id)} />
+              <div className="flex-1 min-w-[11rem]">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
                   <span className="badge bg-gold-100 text-gold-700 inline-flex items-center gap-1">
                     <FileText className="w-3 h-3" /> {item.file_type.toUpperCase()}
@@ -244,6 +261,12 @@ export default function AdminProceedingsPage() {
           ))}
         </div>
       )}
+
+      <BulkBar bulk={bulk}>
+        <BulkButton icon={Eye} onClick={() => bulk.run((ids) => proceedingsApi.bulk(ids, 'publish'), 'put back live')}>Put live</BulkButton>
+        <BulkButton icon={EyeOff} onClick={() => bulk.run((ids) => proceedingsApi.bulk(ids, 'withdraw'), 'taken offline')}>Take offline</BulkButton>
+        <BulkButton icon={Trash2} danger onClick={bulkDelete}>Remove</BulkButton>
+      </BulkBar>
     </div>
   );
 }

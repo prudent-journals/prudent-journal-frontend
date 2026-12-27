@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, FileText, Upload, Eye, CheckCircle, XCircle, RefreshCw, Loader2, X } from 'lucide-react';
+import { ArrowLeft, FileText, Upload, Eye, CheckCircle, XCircle, RefreshCw, Loader2, Trash2, X } from 'lucide-react';
 import { useDropzone } from 'react-dropzone';
 import { papersApi, usersApi } from '@/lib/api';
 import { Paper, Review, User } from '@/types';
@@ -102,6 +102,15 @@ export default function AdminPaperDetailPage() {
     finally { setPublishing(false); }
   };
 
+  const handleDelete = async () => {
+    if (!paper || !window.confirm(`Delete "${paper.title}"?\n\nIts reviews and reviewer assignments go with it. This cannot be undone, and the author is not notified.`)) return;
+    try {
+      await papersApi.remove(id);
+      toast.success('Submission deleted');
+      router.push('/admin/papers');
+    } catch (err) { toast.error(getErrorMessage(err)); }
+  };
+
   const handleReplaceDocument = async () => {
     if (!replaceFile) return;
     setReplacing(true);
@@ -142,6 +151,13 @@ export default function AdminPaperDetailPage() {
             <span className="badge text-xs bg-orange-50 text-orange-700 capitalize">
               {paper.revision_type} revision
             </span>
+          )}
+          {/* A published paper is removed from Publications instead. */}
+          {paper.status !== 'published' && (
+            <button onClick={handleDelete}
+              className="inline-flex items-center gap-2 px-3 min-h-[2.75rem] rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 transition-colors">
+              <Trash2 className="w-4 h-4" /> Delete
+            </button>
           )}
         </div>
       </div>
