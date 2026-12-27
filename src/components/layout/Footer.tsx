@@ -114,7 +114,7 @@ export default function Footer({ full = false }: Props) {
                 <MapPin className="w-3 h-3" /> Bori, Rivers State, Nigeria
               </span>
               <span className="flex items-center gap-2">
-                <Mail className="w-3 h-3" /> journal@prudentjournals.com
+                <Mail className="w-3 h-3" /> contact@prudentjournals.com
               </span>
               <span className="flex items-center gap-2">
                 <Globe className="w-3 h-3" /> prudentjournals.com

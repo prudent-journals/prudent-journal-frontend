@@ -234,7 +234,7 @@ export default function AdminConferencesPage() {
               {...register('payment_proof_email')}
               type="email"
               className="input-base"
-              placeholder="payments@prudentjournals.com"
+              placeholder="contact@prudentjournals.com"
             />
             {errors.payment_proof_email && (
               <p className="text-red-600 text-sm font-sans mt-1">{errors.payment_proof_email.message}</p>

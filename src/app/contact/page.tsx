@@ -10,24 +10,25 @@ export const metadata: Metadata = {
   description: 'How to reach the editorial office of Prudent Journals.',
 };
 
+// The one address for enquiries. editor@ is what the editor answers from, and
+// info@ only sends automated mail, so neither is offered as a place to write to.
+const CONTACT_EMAIL = 'contact@prudentjournals.com';
+
 const ROUTES = [
   {
     icon: FileText,
     title: 'Submissions and review',
     desc: 'Questions about a manuscript already under consideration, review timelines, or revisions.',
-    email: 'editorial@prudentjournals.com',
   },
   {
     icon: Users,
     title: 'Conferences and registration',
     desc: 'Registration references, attendance, proceedings and certificates.',
-    email: 'conferences@prudentjournals.com',
   },
   {
     icon: HelpCircle,
     title: 'General enquiries',
     desc: 'Anything else, including indexing, permissions and corrections.',
-    email: 'info@prudentjournals.com',
   },
 ];
 
@@ -51,7 +52,7 @@ export default function ContactPage() {
       <main className="flex-1 bg-parchment-50 py-16 px-6">
         <div className="max-w-7xl mx-auto">
           <div className="grid md:grid-cols-3 gap-6 mb-14">
-            {ROUTES.map(({ icon: Icon, title, desc, email }) => (
+            {ROUTES.map(({ icon: Icon, title, desc }) => (
               <div key={title} className="card p-7 flex flex-col gap-4">
                 <div className="w-12 h-12 rounded-xl bg-navy-900 flex items-center justify-center">
                   <Icon className="w-6 h-6 text-gold-400" />
@@ -59,10 +60,10 @@ export default function ContactPage() {
                 <h2 className="font-serif text-xl text-navy-900">{title}</h2>
                 <p className="font-sans text-sm text-navy-500 leading-relaxed flex-1">{desc}</p>
                 <a
-                  href={`mailto:${email}`}
+                  href={`mailto:${CONTACT_EMAIL}`}
                   className="font-sans text-sm font-medium text-navy-800 hover:text-gold-700 transition-colors animated-underline w-fit py-2 -my-1 inline-flex items-center min-h-[40px]"
                 >
-                  {email}
+                  {CONTACT_EMAIL}
                 </a>
               </div>
             ))}
@@ -76,9 +77,15 @@ export default function ContactPage() {
                   <Mail className="w-5 h-5 text-navy-400 flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="text-navy-500">Email</p>
-                    <a href="mailto:editorial@prudentjournals.com" className="text-navy-900 hover:text-gold-700 transition-colors">
-                      editorial@prudentjournals.com
+                    <a href={`mailto:${CONTACT_EMAIL}`} className="text-navy-900 hover:text-gold-700 transition-colors">
+                      {CONTACT_EMAIL}
                     </a>
+                    <p className="text-navy-500 leading-relaxed mt-2">
+                      The editor replies from{' '}
+                      <span className="text-navy-900">editor@prudentjournals.com</span>. Automated
+                      notices come from <span className="text-navy-900">info@prudentjournals.com</span>,
+                      which does not receive replies.
+                    </p>
                   </div>
                 </li>
                 <li className="flex gap-3">
